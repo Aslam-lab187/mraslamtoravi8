@@ -1,0 +1,917 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MediWatch AI v3 — Patient Data System</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #020810;
+  --card: #061428;
+  --card2: #0a1f3a;
+  --card3: #0d2040;
+  --accent: #00d4ff;
+  --accent2: #0088cc;
+  --green: #00ff9d;
+  --red: #ff1744;
+  --orange: #ff6d00;
+  --yellow: #ffd600;
+  --purple: #a855f7;
+  --text: #cce8ff;
+  --muted: #3a5a7a;
+  --border: rgba(0,212,255,0.1);
+  --glow-blue: 0 0 30px rgba(0,212,255,0.2);
+  --glow-red: 0 0 30px rgba(255,23,68,0.3);
+  --glow-green: 0 0 20px rgba(0,255,157,0.2);
+  --glow-purple: 0 0 20px rgba(168,85,247,0.3);
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{
+  background:var(--bg);color:var(--text);
+  font-family:'Rajdhani',sans-serif;
+  min-height:100vh;overflow-x:hidden;
+}
+body::before{
+  content:'';position:fixed;inset:0;
+  background-image:linear-gradient(rgba(0,212,255,0.025) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(0,212,255,0.025) 1px,transparent 1px);
+  background-size:44px 44px;pointer-events:none;z-index:0;
+}
+
+/* SIREN */
+#sirenOverlay{position:fixed;inset:0;pointer-events:none;z-index:9998;display:none;animation:sirenFlash .5s infinite;}
+@keyframes sirenFlash{50%{background:rgba(255,23,68,0.07);}}
+#sirenBanner{
+  position:fixed;top:0;left:0;right:0;z-index:9999;
+  background:linear-gradient(90deg,#ff1744,#ff6d00,#ff1744);
+  background-size:200%;
+  animation:sirenBg 1s linear infinite,slideDown .4s ease;
+  padding:10px 20px;display:none;
+  align-items:center;justify-content:space-between;gap:16px;
+}
+@keyframes sirenBg{100%{background-position:200%;}}
+@keyframes slideDown{from{transform:translateY(-100%);}}
+.siren-text{font-family:'Orbitron',monospace;font-size:.8rem;font-weight:700;color:#fff;letter-spacing:2px;animation:blink .5s infinite;display:flex;align-items:center;gap:12px;}
+@keyframes blink{50%{opacity:.6;}}
+.siren-icon{font-size:1.2rem;animation:spin 1s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.siren-close{background:rgba(0,0,0,.3);border:none;color:#fff;padding:4px 12px;border-radius:6px;cursor:pointer;font-family:'Orbitron',monospace;font-size:.7rem;font-weight:700;}
+
+/* NAV */
+nav{
+  position:sticky;top:0;z-index:100;
+  display:flex;align-items:center;justify-content:space-between;
+  padding:13px 24px;
+  background:rgba(2,8,16,.96);
+  border-bottom:1px solid var(--border);
+  backdrop-filter:blur(20px);
+}
+.logo{display:flex;align-items:center;gap:12px;}
+.logo-icon{
+  width:40px;height:40px;
+  background:linear-gradient(135deg,var(--red),#aa0020);
+  border-radius:12px;display:flex;align-items:center;justify-content:center;
+  font-size:18px;box-shadow:0 0 20px rgba(255,23,68,.4);
+  animation:heartbeat 1.2s ease-in-out infinite;
+}
+@keyframes heartbeat{
+  0%,100%{transform:scale(1);box-shadow:0 0 20px rgba(255,23,68,.4);}
+  14%{transform:scale(1.12);box-shadow:0 0 35px rgba(255,23,68,.7);}
+  28%{transform:scale(1);}
+  42%{transform:scale(1.08);box-shadow:0 0 28px rgba(255,23,68,.5);}
+}
+.logo-name{font-family:'Orbitron',monospace;font-size:1rem;font-weight:900;letter-spacing:2px;background:linear-gradient(90deg,var(--accent),#fff,var(--accent));background-size:200%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:shimmer 3s linear infinite;}
+@keyframes shimmer{100%{background-position:200%;}}
+.logo-sub{font-size:.6rem;color:var(--muted);letter-spacing:3px;font-family:'Orbitron',monospace;}
+.nav-right{display:flex;align-items:center;gap:16px;}
+.live-badge{display:flex;align-items:center;gap:7px;background:rgba(0,255,157,.07);border:1px solid rgba(0,255,157,.2);padding:5px 12px;border-radius:20px;font-family:'Orbitron',monospace;font-size:.6rem;color:var(--green);letter-spacing:1px;}
+.live-dot{width:7px;height:7px;background:var(--green);border-radius:50%;animation:pulse 1.5s infinite;box-shadow:0 0 8px var(--green);}
+@keyframes pulse{50%{opacity:.3;transform:scale(.7);}}
+#navClock{font-family:'Orbitron',monospace;font-size:.78rem;color:var(--accent);letter-spacing:2px;}
+.storage-badge{display:flex;align-items:center;gap:6px;background:rgba(168,85,247,.08);border:1px solid rgba(168,85,247,.2);padding:5px 12px;border-radius:20px;font-family:'Orbitron',monospace;font-size:.6rem;color:var(--purple);letter-spacing:1px;}
+#alertBadge{background:var(--red);color:#fff;border-radius:50%;width:20px;height:20px;display:none;align-items:center;justify-content:center;font-size:.68rem;font-weight:700;box-shadow:0 0 10px rgba(255,23,68,.6);animation:bounce .5s infinite alternate;}
+@keyframes bounce{to{transform:scale(1.2);}}
+
+/* TABS */
+.tabs{display:flex;gap:2px;padding:18px 24px 0;position:relative;z-index:1;flex-wrap:wrap;}
+.tab{padding:9px 18px;border:1px solid var(--border);border-bottom:none;background:rgba(6,20,40,.5);color:var(--muted);font-family:'Orbitron',monospace;font-size:.62rem;font-weight:700;letter-spacing:1.5px;cursor:pointer;border-radius:8px 8px 0 0;transition:all .25s;text-transform:uppercase;}
+.tab:hover{color:var(--accent);background:rgba(0,212,255,.05);}
+.tab.active{background:var(--card);color:var(--accent);border-color:var(--accent);box-shadow:0 -4px 20px rgba(0,212,255,.12);}
+
+/* CONTAINER */
+.container{max-width:1300px;margin:0 auto;padding:0 20px 40px;position:relative;z-index:1;}
+.page-wrap{background:var(--card);border:1px solid var(--border);border-top:2px solid var(--accent);border-radius:0 12px 12px 12px;padding:24px;box-shadow:var(--glow-blue);}
+.page{display:none;}
+.page.active{display:block;animation:pageIn .3s ease;}
+@keyframes pageIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+
+/* STATS */
+.stats-row{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:22px;}
+@media(max-width:900px){.stats-row{grid-template-columns:repeat(3,1fr);}}
+@media(max-width:600px){.stats-row{grid-template-columns:repeat(2,1fr);}}
+.stat-card{background:var(--card2);border:1px solid var(--border);border-radius:14px;padding:18px 16px;position:relative;overflow:hidden;transition:all .3s;cursor:default;}
+.stat-card:hover{transform:translateY(-3px);}
+.stat-card::after{content:'';position:absolute;bottom:0;left:0;right:0;height:2px;}
+.s-blue::after{background:linear-gradient(90deg,var(--accent),transparent);}
+.s-green::after{background:linear-gradient(90deg,var(--green),transparent);}
+.s-orange::after{background:linear-gradient(90deg,var(--orange),transparent);}
+.s-red::after{background:linear-gradient(90deg,var(--red),transparent);}
+.s-purple::after{background:linear-gradient(90deg,var(--purple),transparent);}
+.s-blue:hover{box-shadow:var(--glow-blue);border-color:rgba(0,212,255,.3);}
+.s-green:hover{box-shadow:var(--glow-green);border-color:rgba(0,255,157,.3);}
+.s-red:hover{box-shadow:var(--glow-red);border-color:rgba(255,23,68,.3);}
+.s-purple:hover{box-shadow:var(--glow-purple);border-color:rgba(168,85,247,.3);}
+.stat-icon{font-size:1.4rem;margin-bottom:8px;}
+.stat-label{font-family:'Orbitron',monospace;font-size:.6rem;color:var(--muted);letter-spacing:2px;text-transform:uppercase;}
+.stat-num{font-family:'Orbitron',monospace;font-size:2rem;font-weight:900;line-height:1;margin:4px 0;}
+.s-blue .stat-num{color:var(--accent);text-shadow:0 0 16px rgba(0,212,255,.5);}
+.s-green .stat-num{color:var(--green);text-shadow:0 0 16px rgba(0,255,157,.5);}
+.s-orange .stat-num{color:var(--orange);}
+.s-red .stat-num{color:var(--red);text-shadow:0 0 16px rgba(255,23,68,.4);}
+.s-purple .stat-num{color:var(--purple);text-shadow:0 0 16px rgba(168,85,247,.4);}
+.stat-sub{font-size:.72rem;color:var(--muted);}
+
+/* GRID */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;margin-bottom:16px;}
+@media(max-width:760px){.grid2,.grid3{grid-template-columns:1fr;}}
+
+/* CARD */
+.card{background:var(--card2);border:1px solid var(--border);border-radius:14px;padding:20px;position:relative;}
+.card-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--border);}
+.card-hdr-left{display:flex;align-items:center;gap:8px;font-family:'Orbitron',monospace;font-size:.65rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--accent);}
+.card-hdr-right{display:flex;gap:6px;}
+
+/* ECG */
+.ecg-wrap{background:rgba(0,0,0,.4);border-radius:10px;padding:8px 0;overflow:hidden;border:1px solid rgba(0,212,255,.06);margin-bottom:14px;position:relative;}
+.ecg-wrap::before{content:'ECG';position:absolute;top:5px;left:10px;font-family:'Orbitron',monospace;font-size:.5rem;color:rgba(0,212,255,.25);letter-spacing:2px;}
+.ecg-svg{width:200%;animation:ecgScroll 1.8s linear infinite;}
+@keyframes ecgScroll{to{transform:translateX(-50%);}}
+
+/* VBARS */
+.vbar{margin-bottom:12px;}
+.vbar-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;}
+.vbar-label{font-family:'Orbitron',monospace;font-size:.58rem;color:var(--muted);letter-spacing:1px;}
+.vbar-val{font-family:'Orbitron',monospace;font-size:.82rem;font-weight:700;}
+.vbar-track{height:5px;background:rgba(255,255,255,.05);border-radius:3px;overflow:hidden;}
+.vbar-fill{height:100%;border-radius:3px;transition:width 1s cubic-bezier(.4,0,.2,1);}
+
+/* FORM */
+.fsection{font-family:'Orbitron',monospace;font-size:.6rem;letter-spacing:2px;color:var(--accent);text-transform:uppercase;margin:16px 0 10px;display:flex;align-items:center;gap:8px;}
+.fsection::after{content:'';flex:1;height:1px;background:var(--border);}
+.fgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+@media(max-width:500px){.fgrid{grid-template-columns:1fr;}}
+.fg{display:flex;flex-direction:column;gap:4px;}
+.fg.full{grid-column:1/-1;}
+.fg label{font-family:'Orbitron',monospace;font-size:.58rem;color:var(--muted);letter-spacing:1px;text-transform:uppercase;}
+.fg input,.fg select,.fg textarea{
+  background:rgba(0,0,0,.4);border:1px solid var(--border);
+  border-radius:8px;padding:9px 12px;
+  color:var(--text);font-family:'Rajdhani',sans-serif;
+  font-size:.95rem;font-weight:600;outline:none;transition:all .2s;
+}
+.fg input:focus,.fg select:focus,.fg textarea:focus{border-color:var(--accent);background:rgba(0,212,255,.04);box-shadow:0 0 0 3px rgba(0,212,255,.06);}
+.fg select option{background:var(--card2);}
+.fg textarea{resize:vertical;min-height:60px;}
+
+/* BUTTONS */
+.btn{padding:9px 18px;border:none;border-radius:8px;font-family:'Orbitron',monospace;font-size:.62rem;font-weight:700;letter-spacing:1.5px;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:6px;}
+.btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;box-shadow:0 4px 16px rgba(0,212,255,.2);}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(0,212,255,.35);}
+.btn-danger{background:linear-gradient(135deg,var(--red),#aa0020);color:#fff;}
+.btn-danger:hover{transform:translateY(-1px);}
+.btn-success{background:linear-gradient(135deg,var(--green),#00aa66);color:#000;font-weight:800;}
+.btn-success:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(0,255,157,.3);}
+.btn-outline{background:transparent;border:1px solid var(--border);color:var(--muted);}
+.btn-outline:hover{border-color:var(--accent);color:var(--accent);}
+.btn-purple{background:linear-gradient(135deg,var(--purple),#7c3aed);color:#fff;}
+.btn-purple:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(168,85,247,.4);}
+.btn-analyze{width:100%;padding:13px;background:linear-gradient(135deg,var(--red),#cc0030);border:none;border-radius:10px;color:#fff;font-family:'Orbitron',monospace;font-size:.72rem;font-weight:700;letter-spacing:2px;cursor:pointer;transition:all .3s;box-shadow:0 4px 20px rgba(255,23,68,.25);margin-top:16px;position:relative;overflow:hidden;}
+.btn-analyze::before{content:'';position:absolute;inset:0;background:linear-gradient(90deg,transparent,rgba(255,255,255,.08),transparent);transform:translateX(-100%);transition:transform .5s;}
+.btn-analyze:hover::before{transform:translateX(100%);}
+.btn-analyze:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(255,23,68,.45);}
+
+/* RISK */
+#riskResult{margin-top:14px;border-radius:12px;padding:18px;display:none;animation:riskIn .5s cubic-bezier(.34,1.56,.64,1);}
+@keyframes riskIn{from{opacity:0;transform:scale(.92);}to{opacity:1;transform:scale(1);}}
+.r-low{background:rgba(0,255,157,.05);border:1.5px solid var(--green);box-shadow:var(--glow-green);}
+.r-medium{background:rgba(255,109,0,.05);border:1.5px solid var(--orange);}
+.r-high{background:rgba(255,23,68,.07);border:1.5px solid var(--red);animation:riskIn .5s cubic-bezier(.34,1.56,.64,1),dangerPulse 1s ease-in-out infinite;}
+@keyframes dangerPulse{50%{box-shadow:0 0 40px rgba(255,23,68,.35);}}
+.r-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;}
+.r-level{font-family:'Orbitron',monospace;font-size:.68rem;font-weight:900;letter-spacing:3px;padding:5px 14px;border-radius:20px;}
+.r-low .r-level{background:rgba(0,255,157,.14);color:var(--green);}
+.r-medium .r-level{background:rgba(255,109,0,.14);color:var(--orange);}
+.r-high .r-level{background:rgba(255,23,68,.18);color:var(--red);animation:blink .6s infinite;}
+.r-score{font-family:'Orbitron',monospace;font-size:2rem;font-weight:900;line-height:1;}
+.r-low .r-score{color:var(--green);}
+.r-medium .r-score{color:var(--orange);}
+.r-high .r-score{color:var(--red);}
+.r-ring-wrap{display:flex;align-items:center;gap:14px;}
+.r-ring{position:relative;width:76px;height:76px;flex-shrink:0;}
+.r-ring svg{transform:rotate(-90deg);}
+.r-ring-text{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;}
+.r-ring-num{font-family:'Orbitron',monospace;font-size:1rem;font-weight:900;}
+.r-ring-lbl{font-family:'Orbitron',monospace;font-size:.48rem;color:var(--muted);letter-spacing:1px;}
+.r-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:10px;}
+.r-tag{padding:3px 9px;border-radius:5px;background:rgba(255,23,68,.1);color:var(--red);border:1px solid rgba(255,23,68,.18);font-family:'Orbitron',monospace;font-size:.58rem;letter-spacing:1px;font-weight:700;}
+.r-info{font-size:.82rem;color:var(--muted);line-height:1.5;}
+
+/* PATIENT LIST */
+.plist{display:flex;flex-direction:column;gap:8px;max-height:340px;overflow-y:auto;}
+.prow{display:flex;align-items:center;gap:12px;background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:10px;padding:11px 13px;transition:all .2s;cursor:pointer;}
+.prow:hover{border-color:var(--accent);background:rgba(0,212,255,.04);transform:translateX(3px);}
+.prow.danger{border-color:rgba(255,23,68,.3);animation:rowDanger 2s ease-in-out infinite;}
+@keyframes rowDanger{50%{border-color:var(--red);background:rgba(255,23,68,.04);}}
+.pavatar{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Orbitron',monospace;font-size:.9rem;font-weight:900;flex-shrink:0;}
+.pinfo{flex:1;}
+.pname{font-size:.92rem;font-weight:700;letter-spacing:.3px;}
+.pmeta{font-family:'Orbitron',monospace;font-size:.6rem;color:var(--muted);letter-spacing:.5px;margin-top:2px;}
+.ppill{padding:3px 9px;border-radius:20px;font-family:'Orbitron',monospace;font-size:.58rem;font-weight:700;letter-spacing:1px;}
+.pl-low{background:rgba(0,255,157,.1);color:var(--green);}
+.pl-med{background:rgba(255,109,0,.1);color:var(--orange);}
+.pl-high{background:rgba(255,23,68,.14);color:var(--red);animation:blink .8s infinite;}
+
+/* PROFILE CARD */
+.profile-card{background:var(--card2);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:14px;position:relative;overflow:hidden;}
+.profile-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;}
+.profile-low::before{background:linear-gradient(90deg,var(--green),transparent);}
+.profile-medium::before{background:linear-gradient(90deg,var(--orange),transparent);}
+.profile-high::before{background:linear-gradient(90deg,var(--red),transparent);}
+.profile-header{display:flex;align-items:center;gap:14px;margin-bottom:14px;}
+.profile-avatar{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:'Orbitron',monospace;font-size:1.3rem;font-weight:900;flex-shrink:0;}
+.profile-info{flex:1;}
+.profile-name{font-size:1.1rem;font-weight:700;letter-spacing:.3px;}
+.profile-sub{font-family:'Orbitron',monospace;font-size:.6rem;color:var(--muted);letter-spacing:1px;margin-top:3px;}
+.vitals-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px;}
+@media(max-width:600px){.vitals-grid{grid-template-columns:repeat(2,1fr);}}
+.vital-chip{background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:9px;padding:10px 12px;text-align:center;}
+.vital-chip-label{font-family:'Orbitron',monospace;font-size:.52rem;color:var(--muted);letter-spacing:1px;margin-bottom:3px;}
+.vital-chip-val{font-family:'Orbitron',monospace;font-size:.95rem;font-weight:700;}
+
+/* VITALS HISTORY */
+.vitals-history{display:flex;flex-direction:column;gap:8px;max-height:260px;overflow-y:auto;}
+.vh-row{display:flex;align-items:center;gap:10px;background:rgba(0,0,0,.25);border:1px solid var(--border);border-radius:9px;padding:9px 12px;font-size:.8rem;}
+.vh-time{font-family:'Orbitron',monospace;font-size:.56rem;color:var(--muted);flex-shrink:0;letter-spacing:.5px;min-width:80px;}
+.vh-vitals{flex:1;display:flex;flex-wrap:wrap;gap:8px;}
+.vh-v{font-family:'Orbitron',monospace;font-size:.6rem;}
+
+/* ALERTS */
+.alert-list{display:flex;flex-direction:column;gap:9px;}
+.arow{display:flex;gap:12px;border-radius:11px;padding:14px;border-left:4px solid;position:relative;overflow:hidden;animation:aIn .4s ease;}
+@keyframes aIn{from{opacity:0;transform:translateX(-8px);}to{opacity:1;transform:none;}}
+.arow.high{background:rgba(255,23,68,.05);border-color:var(--red);}
+.arow.medium{background:rgba(255,109,0,.05);border-color:var(--orange);}
+.arow.low{background:rgba(0,255,157,.04);border-color:var(--green);}
+.aicon{font-size:1.3rem;flex-shrink:0;}
+.abody{flex:1;}
+.atitle{font-weight:700;font-size:.92rem;letter-spacing:.3px;}
+.adesc{font-size:.78rem;color:var(--muted);margin-top:2px;line-height:1.4;}
+.atime{font-family:'Orbitron',monospace;font-size:.6rem;color:var(--muted);margin-top:4px;letter-spacing:1px;}
+
+/* TABLE */
+.htable{width:100%;border-collapse:separate;border-spacing:0 3px;font-size:.82rem;}
+.htable th{padding:9px 12px;text-align:left;font-family:'Orbitron',monospace;font-size:.55rem;letter-spacing:2px;color:var(--muted);text-transform:uppercase;border-bottom:1px solid var(--border);}
+.htable td{padding:10px 12px;background:rgba(0,0,0,.2);}
+.htable td:first-child{border-radius:8px 0 0 8px;}
+.htable td:last-child{border-radius:0 8px 8px 0;}
+.htable tr:hover td{background:rgba(0,212,255,.03);}
+
+/* SEARCH */
+.search-bar{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:10px;padding:8px 14px;margin-bottom:14px;}
+.search-bar input{flex:1;background:none;border:none;outline:none;color:var(--text);font-family:'Rajdhani',sans-serif;font-size:.92rem;font-weight:600;}
+.search-bar input::placeholder{color:var(--muted);}
+
+/* CANVAS */
+canvas{width:100%!important;display:block;}
+
+/* TOAST */
+#toast{position:fixed;bottom:24px;right:24px;background:var(--card);border:1.5px solid var(--red);border-radius:14px;padding:16px 20px;max-width:310px;display:none;z-index:9997;box-shadow:0 8px 36px rgba(255,23,68,.3);}
+.toast-bar{height:3px;background:var(--red);border-radius:2px;margin-bottom:10px;animation:toastTimer 5s linear forwards;}
+@keyframes toastTimer{to{width:0;}}
+.toast-icon{font-size:1.3rem;margin-bottom:5px;}
+.toast-title{font-family:'Orbitron',monospace;font-size:.7rem;color:var(--red);font-weight:900;letter-spacing:1px;}
+.toast-msg{font-size:.82rem;color:var(--muted);margin-top:3px;line-height:1.4;}
+
+/* SAVE INDICATOR */
+#saveIndicator{position:fixed;top:80px;right:24px;background:rgba(0,255,157,.1);border:1px solid rgba(0,255,157,.25);border-radius:8px;padding:6px 14px;font-family:'Orbitron',monospace;font-size:.58rem;color:var(--green);letter-spacing:1px;display:none;z-index:999;}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:5000;display:none;align-items:center;justify-content:center;backdrop-filter:blur(6px);}
+.modal-overlay.open{display:flex;}
+.modal-box{background:var(--card);border:1px solid rgba(0,212,255,.2);border-radius:18px;padding:28px;width:90%;max-width:560px;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.6);}
+.modal-title{font-family:'Orbitron',monospace;font-size:.75rem;font-weight:900;letter-spacing:2px;color:var(--accent);margin-bottom:20px;display:flex;align-items:center;gap:8px;}
+.modal-actions{display:flex;gap:8px;margin-top:20px;justify-content:flex-end;flex-wrap:wrap;}
+
+/* SCAN LINE */
+.scan-line{position:absolute;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--accent),transparent);opacity:.25;animation:scanLine 3s linear infinite;pointer-events:none;}
+@keyframes scanLine{0%{top:0;}100%{top:100%;}}
+
+/* EMPTY */
+.empty{text-align:center;padding:32px 0;color:var(--muted);}
+.empty-icon{font-size:2.2rem;margin-bottom:8px;opacity:.4;}
+.empty-text{font-family:'Orbitron',monospace;font-size:.62rem;letter-spacing:2px;}
+
+/* REF */
+.ref-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;}
+.ref-card{background:rgba(0,0,0,.3);border-radius:9px;padding:12px;border:1px solid var(--border);}
+.ref-title{font-family:'Orbitron',monospace;font-size:.58rem;letter-spacing:1px;margin-bottom:8px;font-weight:700;}
+.ref-row{display:flex;align-items:center;gap:7px;margin-bottom:5px;}
+.ref-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.ref-text{font-size:.76rem;color:var(--muted);}
+
+::-webkit-scrollbar{width:4px;}
+::-webkit-scrollbar-thumb{background:var(--muted);border-radius:2px;}
+</style>
+</head>
+<body>
+
+<div id="sirenOverlay"></div>
+<div id="sirenBanner">
+  <div class="siren-text"><span class="siren-icon">🚨</span>CRITICAL ALERT — HIGH RISK PATIENT — IMMEDIATE ATTENTION REQUIRED<span class="siren-icon">🚨</span></div>
+  <button class="siren-close" onclick="dismissSiren()">DISMISS</button>
+</div>
+
+<div id="saveIndicator">💾 DATA SAVED</div>
+
+<nav>
+  <div class="logo">
+    <div class="logo-icon">🫀</div>
+    <div>
+      <div class="logo-name">MEDIWATCH AI</div>
+      <div class="logo-sub">PATIENT DATA SYSTEM v3.0</div>
+    </div>
+  </div>
+  <div class="nav-right">
+    <div class="storage-badge">💾 <span id="storageSize">0 KB</span></div>
+    <div class="live-badge"><div class="live-dot"></div>LIVE</div>
+    <div id="navClock">00:00:00</div>
+    <div id="alertBadge">0</div>
+  </div>
+</nav>
+
+<div class="container" style="padding-top:0;">
+  <div class="tabs">
+    <button class="tab active" onclick="goTab('dashboard',this)">📊 DASHBOARD</button>
+    <button class="tab" onclick="goTab('addPatient',this)">➕ ADD PATIENT</button>
+    <button class="tab" onclick="goTab('patients',this)">👥 PATIENTS</button>
+    <button class="tab" onclick="goTab('alerts',this)">🚨 ALERTS</button>
+    <button class="tab" onclick="goTab('history',this)">📋 HISTORY</button>
+    <button class="tab" onclick="goTab('dataManager',this)">💾 DATA</button>
+  </div>
+
+  <div class="page-wrap">
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="stats-row">
+        <div class="stat-card s-blue"><div class="stat-icon">👥</div><div class="stat-label">Total Patients</div><div class="stat-num" id="sTotal">0</div><div class="stat-sub">Registered</div></div>
+        <div class="stat-card s-green"><div class="stat-icon">✅</div><div class="stat-label">Low Risk</div><div class="stat-num" id="sLow">0</div><div class="stat-sub">Stable</div></div>
+        <div class="stat-card s-orange"><div class="stat-icon">⚠️</div><div class="stat-label">Medium Risk</div><div class="stat-num" id="sMed">0</div><div class="stat-sub">Monitor</div></div>
+        <div class="stat-card s-red"><div class="stat-icon">🚨</div><div class="stat-label">High Risk</div><div class="stat-num" id="sHigh">0</div><div class="stat-sub">Critical</div></div>
+        <div class="stat-card s-purple"><div class="stat-icon">📈</div><div class="stat-label">Total Readings</div><div class="stat-num" id="sReadings">0</div><div class="stat-sub">Stored</div></div>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <div class="scan-line"></div>
+          <div class="card-hdr"><div class="card-hdr-left">❤️ Live ECG Monitor</div></div>
+          <div class="ecg-wrap">
+            <svg class="ecg-svg" height="48" viewBox="0 0 800 48">
+              <defs><filter id="glow2"><feGaussianBlur stdDeviation="2" result="coloredBlur"/><feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+              <polyline filter="url(#glow2)" points="0,28 50,28 70,28 78,7 85,44 92,28 140,28 190,28 210,28 218,7 225,44 232,28 280,28 330,28 350,28 358,7 365,44 372,28 420,28 470,28 490,28 498,7 505,44 512,28 560,28 610,28 630,28 638,7 645,44 652,28 700,28 750,28 770,28 778,7 785,44 792,28 800,28" fill="none" stroke="#00d4ff" stroke-width="1.8"/>
+            </svg>
+          </div>
+          <div class="vbar"><div class="vbar-top"><span class="vbar-label">HEART RATE</span><span class="vbar-val" id="lHR" style="color:var(--accent)">72 BPM</span></div><div class="vbar-track"><div class="vbar-fill" id="bHR" style="width:55%;background:linear-gradient(90deg,var(--accent),var(--accent2))"></div></div></div>
+          <div class="vbar"><div class="vbar-top"><span class="vbar-label">SpO2</span><span class="vbar-val" id="lSpo" style="color:var(--green)">98%</span></div><div class="vbar-track"><div class="vbar-fill" id="bSpo" style="width:98%;background:linear-gradient(90deg,var(--green),#00aa66)"></div></div></div>
+          <div class="vbar"><div class="vbar-top"><span class="vbar-label">BLOOD PRESSURE</span><span class="vbar-val" id="lBP" style="color:var(--orange)">120/80</span></div><div class="vbar-track"><div class="vbar-fill" id="bBP" style="width:62%;background:linear-gradient(90deg,var(--orange),#cc5500)"></div></div></div>
+          <div class="vbar" style="margin-bottom:0"><div class="vbar-top"><span class="vbar-label">RESPIRATORY</span><span class="vbar-val" id="lResp" style="color:var(--yellow)">16 /MIN</span></div><div class="vbar-track"><div class="vbar-fill" id="bResp" style="width:53%;background:linear-gradient(90deg,var(--yellow),#cc9900)"></div></div></div>
+        </div>
+        <div class="card">
+          <div class="card-hdr"><div class="card-hdr-left">👥 Recent Patients</div><div class="card-hdr-right"><button class="btn btn-outline" onclick="goTab('patients',document.querySelectorAll('.tab')[2])" style="font-size:.55rem;padding:5px 10px;">VIEW ALL</button></div></div>
+          <div class="plist" id="dashPatientList"><div class="empty"><div class="empty-icon">🏥</div><div class="empty-text">NO PATIENTS YET</div></div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-hdr"><div class="card-hdr-left">📈 Vital Signs Trend</div></div>
+        <canvas id="trendChart" height="120"></canvas>
+      </div>
+    </div>
+
+    <!-- ADD PATIENT -->
+    <div class="page" id="page-addPatient">
+      <div class="grid2">
+        <div class="card">
+          <div class="card-hdr"><div class="card-hdr-left">🧑‍⚕️ Patient Registration</div></div>
+          <div class="fsection">Personal Info</div>
+          <div class="fgrid">
+            <div class="fg full"><label>Full Name *</label><input type="text" id="pName" placeholder="e.g. Ravi Kumar"></div>
+            <div class="fg"><label>Age *</label><input type="number" id="pAge" placeholder="Years" min="1" max="120"></div>
+            <div class="fg"><label>Gender</label><select id="pGender"><option value="">Select</option><option>Male</option><option>Female</option><option>Other</option></select></div>
+            <div class="fg"><label>Blood Group</label><select id="pBlood"><option value="">Select</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option></select></div>
+            <div class="fg"><label>Phone</label><input type="text" id="pPhone" placeholder="Contact number"></div>
+            <div class="fg full"><label>Address</label><input type="text" id="pAddress" placeholder="Patient address"></div>
+            <div class="fg full"><label>Assigned Doctor</label><input type="text" id="pDoctor" placeholder="Dr. Name"></div>
+            <div class="fg full"><label>Diagnosis / Condition</label><input type="text" id="pDiagnosis" placeholder="e.g. Hypertension, Diabetes"></div>
+            <div class="fg full"><label>Notes</label><textarea id="pNotes" placeholder="Additional notes..."></textarea></div>
+          </div>
+          <div class="fsection">Vital Signs</div>
+          <div class="fgrid">
+            <div class="fg"><label>Heart Rate (bpm) *</label><input type="number" id="pHR" placeholder="e.g. 72" min="20" max="250"></div>
+            <div class="fg"><label>SpO2 (%) *</label><input type="number" id="pSpO2" placeholder="e.g. 98" min="50" max="100"></div>
+            <div class="fg"><label>Systolic BP *</label><input type="number" id="pBPS" placeholder="e.g. 120" min="60" max="250"></div>
+            <div class="fg"><label>Diastolic BP *</label><input type="number" id="pBPD" placeholder="e.g. 80" min="40" max="150"></div>
+            <div class="fg"><label>Temperature (F) *</label><input type="number" id="pTemp" placeholder="e.g. 98.6" step="0.1"></div>
+            <div class="fg"><label>Respiratory Rate</label><input type="number" id="pResp" placeholder="e.g. 16" min="5" max="60"></div>
+            <div class="fg"><label>Weight (kg)</label><input type="number" id="pWeight" placeholder="e.g. 70" step="0.1"></div>
+            <div class="fg"><label>Height (cm)</label><input type="number" id="pHeight" placeholder="e.g. 170"></div>
+          </div>
+          <button class="btn-analyze" onclick="analyzeAndSave()">🤖 ANALYZE RISK & SAVE PATIENT</button>
+          <div id="riskResult"></div>
+        </div>
+        <div class="card">
+          <div class="card-hdr"><div class="card-hdr-left">📖 Clinical Reference</div></div>
+          <div class="ref-grid">
+            <div class="ref-card"><div class="ref-title" style="color:var(--accent)">HEART RATE</div><div class="ref-row"><div class="ref-dot" style="background:var(--green)"></div><div class="ref-text">60-100 Normal</div></div><div class="ref-row"><div class="ref-dot" style="background:var(--orange)"></div><div class="ref-text">&lt;60 Bradycardia</div></div><div class="ref-row"><div class="ref-dot" style="background:var(--red)"></div><div class="ref-text">&gt;100 Tachycardia</div></div></div>
+            <div class="ref-card"><div class="ref-title" style="color:var(--green)">SpO2</div><div class="ref-row"><div class="ref-dot" style="background:var(--green)"></div><div class="ref-text">95-100% Normal</div></div><div class="ref-row"><div class="ref-dot" style="background:var(--orange)"></div><div class="ref-text">91-94% Mild</div></div><div class="ref-row"><div class="ref-dot" style="background:var(--red)"></div><div class="ref-text">&lt;90% Critical</div></div></div>
+            <div class="ref-card"><div class="ref-title" style="color:var(--orange)">BLOOD PRESSURE</div><div class="ref-row"><div class="ref-dot" style="background:var(--green)"></div><div class="ref-text">&lt;120/80 Normal</div></div><div class="ref-row"><div class="ref-dot" style="background:var(--orange)"></div><div class="ref-text">120-139 Elevated</div></div><div class="ref-row"><div class="ref-dot" style="background:var(--red)"></div><div class="ref-text">&gt;=180 Crisis</div></div></div>
+            <div class="ref-card"><div class="ref-title" style="color:var(--red)">TEMPERATURE</div><div class="ref-row"><div class="ref-dot" style="background:var(--green)"></div><div class="ref-text">97-99F Normal</div></div><div class="ref-row"><div class="ref-dot" style="background:var(--orange)"></div><div class="ref-text">99-103F Fever</div></div><div class="ref-row"><div class="ref-dot" style="background:var(--red)"></div><div class="ref-text">&gt;103F High</div></div></div>
+          </div>
+          <div style="margin-top:14px;background:rgba(168,85,247,.06);border:1px solid rgba(168,85,247,.18);border-radius:10px;padding:14px;">
+            <div style="font-family:'Orbitron',monospace;font-size:.6rem;letter-spacing:1px;color:var(--purple);margin-bottom:8px;">DATA STORAGE INFO</div>
+            <div style="font-size:.8rem;color:var(--muted);line-height:1.6;">All data saved to localStorage. Persists after browser restart. Use DATA tab to export/import/backup.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- PATIENTS -->
+    <div class="page" id="page-patients">
+      <div class="card-hdr" style="margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+        <div style="font-family:'Orbitron',monospace;font-size:.65rem;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--accent);">👥 Patient Database</div>
+        <button class="btn btn-success" onclick="goTab('addPatient',document.querySelectorAll('.tab')[1])">+ ADD NEW</button>
+      </div>
+      <div class="search-bar">
+        <span>🔍</span>
+        <input type="text" id="patientSearch" placeholder="Search by name, doctor, diagnosis..." oninput="renderPatientDB()">
+      </div>
+      <div id="patientDB"></div>
+    </div>
+
+    <!-- ALERTS -->
+    <div class="page" id="page-alerts">
+      <div class="card">
+        <div class="card-hdr"><div class="card-hdr-left">🚨 Emergency Alerts</div><div class="card-hdr-right"><button class="btn btn-outline" onclick="clearAlerts()" style="font-size:.55rem;padding:5px 10px;">CLEAR ALL</button></div></div>
+        <div class="alert-list" id="alertList"><div class="empty"><div class="empty-icon">🔕</div><div class="empty-text">NO ALERTS</div></div></div>
+      </div>
+    </div>
+
+    <!-- HISTORY -->
+    <div class="page" id="page-history">
+      <div class="card">
+        <div class="card-hdr"><div class="card-hdr-left">📋 All Vitals Records</div><div class="card-hdr-right"><button class="btn btn-purple" onclick="exportCSV()" style="font-size:.55rem;padding:5px 10px;">EXPORT CSV</button></div></div>
+        <div style="overflow-x:auto;">
+          <table class="htable">
+            <thead><tr><th>Patient</th><th>Age</th><th>HR</th><th>SpO2</th><th>BP</th><th>Temp</th><th>Resp</th><th>Score</th><th>Level</th><th>Doctor</th><th>Date/Time</th></tr></thead>
+            <tbody id="histBody"><tr><td colspan="11"><div class="empty"><div class="empty-text">NO RECORDS</div></div></td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- DATA MANAGER -->
+    <div class="page" id="page-dataManager">
+      <div class="grid2">
+        <div class="card">
+          <div class="card-hdr"><div class="card-hdr-left">💾 Data Storage</div></div>
+          <div style="display:flex;flex-direction:column;gap:10px;margin-bottom:18px;">
+            <div style="background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:10px;padding:14px;"><div style="font-family:'Orbitron',monospace;font-size:.58rem;color:var(--muted);letter-spacing:1px;margin-bottom:4px;">STORAGE USED</div><div style="font-family:'Orbitron',monospace;font-size:1.4rem;font-weight:900;color:var(--purple)" id="dmStorageSize">0 KB</div></div>
+            <div style="background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:10px;padding:14px;"><div style="font-family:'Orbitron',monospace;font-size:.58rem;color:var(--muted);letter-spacing:1px;margin-bottom:4px;">TOTAL PATIENTS</div><div style="font-family:'Orbitron',monospace;font-size:1.4rem;font-weight:900;color:var(--accent)" id="dmPatients">0</div></div>
+            <div style="background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:10px;padding:14px;"><div style="font-family:'Orbitron',monospace;font-size:.58rem;color:var(--muted);letter-spacing:1px;margin-bottom:4px;">TOTAL READINGS</div><div style="font-family:'Orbitron',monospace;font-size:1.4rem;font-weight:900;color:var(--green)" id="dmReadings">0</div></div>
+            <div style="background:rgba(0,0,0,.3);border:1px solid var(--border);border-radius:10px;padding:14px;"><div style="font-family:'Orbitron',monospace;font-size:.58rem;color:var(--muted);letter-spacing:1px;margin-bottom:4px;">LAST SAVED</div><div style="font-family:'Orbitron',monospace;font-size:.78rem;font-weight:700;color:var(--text)" id="dmLastSaved">Never</div></div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <button class="btn btn-success" onclick="exportJSON()" style="width:100%;justify-content:center;">📦 Export Full Backup (JSON)</button>
+            <button class="btn btn-purple" onclick="exportCSV()" style="width:100%;justify-content:center;">📊 Export Records (CSV)</button>
+            <button class="btn btn-primary" onclick="document.getElementById('importFile').click()" style="width:100%;justify-content:center;">📂 Import Backup (JSON)</button>
+            <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(this)">
+            <button class="btn btn-danger" onclick="confirmClearAll()" style="width:100%;justify-content:center;">🗑️ Clear ALL Data</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-hdr"><div class="card-hdr-left">📋 Stored Patients</div></div>
+          <div id="dmPatientList" style="display:flex;flex-direction:column;gap:8px;max-height:440px;overflow-y:auto;"><div class="empty"><div class="empty-icon">📂</div><div class="empty-text">NO DATA</div></div></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- PATIENT MODAL -->
+<div class="modal-overlay" id="patientModal">
+  <div class="modal-box">
+    <div class="modal-title">🧑‍⚕️ PATIENT PROFILE</div>
+    <div id="modalContent"></div>
+    <div class="modal-actions">
+      <button class="btn btn-primary" onclick="openAddVitals()">➕ Add Vitals</button>
+      <button class="btn btn-danger" id="modalDelete">🗑️ Delete</button>
+      <button class="btn btn-outline" onclick="closeModal()">✕ Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ADD VITALS MODAL -->
+<div class="modal-overlay" id="addVitalsModal">
+  <div class="modal-box">
+    <div class="modal-title">➕ ADD VITALS READING</div>
+    <div class="fgrid">
+      <div class="fg"><label>Heart Rate (bpm) *</label><input type="number" id="vHR" placeholder="e.g. 72"></div>
+      <div class="fg"><label>SpO2 (%) *</label><input type="number" id="vSpO2" placeholder="e.g. 98"></div>
+      <div class="fg"><label>Systolic BP *</label><input type="number" id="vBPS" placeholder="e.g. 120"></div>
+      <div class="fg"><label>Diastolic BP *</label><input type="number" id="vBPD" placeholder="e.g. 80"></div>
+      <div class="fg"><label>Temperature (F) *</label><input type="number" id="vTemp" placeholder="e.g. 98.6" step="0.1"></div>
+      <div class="fg"><label>Respiratory Rate</label><input type="number" id="vResp" placeholder="e.g. 16"></div>
+      <div class="fg full"><label>Notes</label><input type="text" id="vNotes" placeholder="Any observations..."></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-danger" onclick="saveVitalsReading()" style="background:linear-gradient(135deg,var(--red),#cc0030);">💾 SAVE READING</button>
+      <button class="btn btn-outline" onclick="closeAddVitals()">✕ Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast">
+  <div class="toast-bar"></div>
+  <div class="toast-icon" id="toastIcon">🚨</div>
+  <div class="toast-title" id="toastTitle">ALERT</div>
+  <div class="toast-msg" id="toastMsg"></div>
+</div>
+
+<script>
+const DB_KEY = 'mediwatch_v3_db';
+let db = { patients: [], alerts: [], lastSaved: null };
+let sirenActive = false;
+let currentModalPatientId = null;
+
+function loadDB() {
+  try { const r = localStorage.getItem(DB_KEY); if (r) db = JSON.parse(r); } catch(e) {}
+}
+function saveDB() {
+  db.lastSaved = new Date().toISOString();
+  localStorage.setItem(DB_KEY, JSON.stringify(db));
+  updateStorageSize();
+  const el = document.getElementById('saveIndicator');
+  el.style.display = 'block';
+  setTimeout(() => el.style.display = 'none', 2000);
+}
+function totalReadings() { return db.patients.reduce((a,p) => a+(p.vitalsHistory||[]).length, 0); }
+function updateStorageSize() {
+  const raw = localStorage.getItem(DB_KEY)||'';
+  const kb = (raw.length/1024).toFixed(1);
+  document.getElementById('storageSize').textContent = kb+' KB';
+  const ds = document.getElementById('dmStorageSize'); if(ds) ds.textContent = kb+' KB';
+  const dp = document.getElementById('dmPatients'); if(dp) dp.textContent = db.patients.length;
+  const dr = document.getElementById('dmReadings'); if(dr) dr.textContent = totalReadings();
+  const dl = document.getElementById('dmLastSaved'); if(dl && db.lastSaved) dl.textContent = new Date(db.lastSaved).toLocaleString();
+}
+
+setInterval(() => document.getElementById('navClock').textContent = new Date().toLocaleTimeString(), 1000);
+setInterval(() => {
+  const t = Date.now();
+  const hr = 70+Math.round(Math.sin(t/2800)*9);
+  const spo = 97+Math.round(Math.sin(t/3500)*1.5);
+  const sys = 119+Math.round(Math.sin(t/4200)*7);
+  const rsp = 16+Math.round(Math.sin(t/2000)*2);
+  document.getElementById('lHR').textContent = hr+' BPM';
+  document.getElementById('lSpo').textContent = spo+'%';
+  document.getElementById('lBP').textContent = sys+'/79';
+  document.getElementById('lResp').textContent = rsp+' /MIN';
+  document.getElementById('bHR').style.width = Math.min(100,(hr/200)*100)+'%';
+  document.getElementById('bSpo').style.width = spo+'%';
+  document.getElementById('bBP').style.width = Math.min(100,(sys/200)*100)+'%';
+  document.getElementById('bResp').style.width = Math.min(100,(rsp/40)*100)+'%';
+}, 1400);
+
+function goTab(id, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active');
+  if (btn) btn.classList.add('active');
+  if (id==='dashboard') { updateDashboard(); setTimeout(drawChart,100); }
+  if (id==='patients') renderPatientDB();
+  if (id==='history') renderHistoryTable();
+  if (id==='alerts') renderAlerts();
+  if (id==='dataManager') updateDataManager();
+}
+
+function computeRisk(hr,spo2,bpS,bpD,temp,resp) {
+  let score=0, flags=[];
+  if (hr<45||hr>140){score+=35;flags.push('CRITICAL HR');}
+  else if (hr<60||hr>100){score+=15;flags.push('ABNORMAL HR');}
+  if (spo2<88){score+=40;flags.push('CRITICAL SpO2');}
+  else if (spo2<94){score+=20;flags.push('LOW SpO2');}
+  if (bpS>=180||bpD>=120){score+=35;flags.push('HYPERTENSIVE CRISIS');}
+  else if (bpS>=140||bpD>=90){score+=15;flags.push('HYPERTENSION');}
+  else if (bpS<90){score+=22;flags.push('HYPOTENSION');}
+  if (temp>104){score+=28;flags.push('HIGH FEVER');}
+  else if (temp>100.4){score+=10;flags.push('FEVER');}
+  else if (temp<96){score+=22;flags.push('HYPOTHERMIA');}
+  if (resp&&(resp<10||resp>28)){score+=22;flags.push('CRITICAL RESP');}
+  else if (resp&&(resp<12||resp>20)){score+=8;flags.push('RESP ABNORMAL');}
+  score=Math.min(100,score);
+  return {score, level:score>=60?'HIGH':score>=30?'MEDIUM':'LOW', flags};
+}
+
+function analyzeAndSave() {
+  const name=document.getElementById('pName').value.trim();
+  const age=+document.getElementById('pAge').value;
+  const gender=document.getElementById('pGender').value;
+  const blood=document.getElementById('pBlood').value;
+  const phone=document.getElementById('pPhone').value.trim();
+  const address=document.getElementById('pAddress').value.trim();
+  const doctor=document.getElementById('pDoctor').value.trim();
+  const diagnosis=document.getElementById('pDiagnosis').value.trim();
+  const notes=document.getElementById('pNotes').value.trim();
+  const hr=+document.getElementById('pHR').value;
+  const spo2=+document.getElementById('pSpO2').value;
+  const bpS=+document.getElementById('pBPS').value;
+  const bpD=+document.getElementById('pBPD').value;
+  const temp=+document.getElementById('pTemp').value;
+  const resp=+document.getElementById('pResp').value||16;
+  const weight=+document.getElementById('pWeight').value||null;
+  const height=+document.getElementById('pHeight').value||null;
+  if (!name||!age||!hr||!spo2||!bpS||!bpD||!temp){showToast('⚠️','MISSING FIELDS','Fill all required (*) fields.');return;}
+  const {score,level,flags}=computeRisk(hr,spo2,bpS,bpD,temp,resp);
+  const now=new Date();
+  const reading={id:'r_'+Date.now(),hr,spo2,bpS,bpD,temp,resp,score,level,flags,date:now.toLocaleDateString(),time:now.toLocaleTimeString(),datetime:now.toISOString(),notes:''};
+  const patient={id:'p_'+Date.now(),name,age,gender,blood,phone,address,doctor,diagnosis,notes,weight,height,score,level,flags,createdAt:now.toISOString(),updatedAt:now.toISOString(),vitalsHistory:[reading]};
+  db.patients.push(patient);
+  db.alerts.unshift({type:level.toLowerCase(),name,msg:`Risk Score: ${score}/100${flags.length?' - '+flags.join(', '):''}`,time:now.toLocaleTimeString(),date:now.toLocaleDateString()});
+  if (db.alerts.length>100) db.alerts=db.alerts.slice(0,100);
+  saveDB(); updateAlertBadge(); updateDashboard();
+  showRiskCard({score,level,flags,name});
+  if (level==='HIGH'){triggerSiren();showToast('🚨','HIGH RISK SAVED',`${name} - Score ${score}/100`);}
+  else if (level==='MEDIUM') showToast('⚠️','MEDIUM RISK SAVED',`${name} - Score ${score}/100`);
+  else showToast('✅','PATIENT SAVED',`${name} - Score ${score}/100. Stable.`);
+  ['pName','pAge','pGender','pBlood','pPhone','pAddress','pDoctor','pDiagnosis','pNotes','pHR','pSpO2','pBPS','pBPD','pTemp','pResp','pWeight','pHeight'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+}
+
+function showRiskCard({score,level,flags,name}) {
+  const el=document.getElementById('riskResult');
+  const col=level==='HIGH'?'var(--red)':level==='MEDIUM'?'var(--orange)':'var(--green)';
+  const emoji=level==='HIGH'?'🔴':level==='MEDIUM'?'🟡':'🟢';
+  const circ=2*Math.PI*30, dash=circ-(score/100)*circ;
+  el.className='r-'+level.toLowerCase();
+  el.style.display='block';
+  el.innerHTML=`<div class="r-header"><div class="r-level">${emoji} ${level} RISK</div><div style="text-align:right"><div class="r-score">${score}</div><div style="font-family:'Orbitron',monospace;font-size:.58rem;color:var(--muted)">/100 SCORE</div></div></div>
+  <div class="r-ring-wrap"><div class="r-ring"><svg width="76" height="76" viewBox="0 0 76 76"><circle cx="38" cy="38" r="30" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="6"/><circle cx="38" cy="38" r="30" fill="none" stroke="${col}" stroke-width="6" stroke-dasharray="${circ}" stroke-dashoffset="${dash}" stroke-linecap="round" style="transition:stroke-dashoffset 1s;filter:drop-shadow(0 0 5px ${col})"/></svg><div class="r-ring-text"><div class="r-ring-num" style="color:${col}">${score}</div><div class="r-ring-lbl">RISK</div></div></div>
+  <div class="r-info">Analysis complete for <b>${name}</b>. ${level==='HIGH'?'<br><b style="color:var(--red)">SIREN TRIGGERED</b>':''}<br><span style="color:var(--green);font-family:Orbitron,monospace;font-size:.58rem">SAVED TO DATABASE</span></div></div>
+  ${flags.length?`<div class="r-tags">${flags.map(f=>`<span class="r-tag">${f}</span>`).join('')}</div>`:''}`;
+}
+
+function openAddVitals() {
+  if (!currentModalPatientId) return;
+  document.getElementById('patientModal').classList.remove('open');
+  document.getElementById('addVitalsModal').classList.add('open');
+  ['vHR','vSpO2','vBPS','vBPD','vTemp','vResp','vNotes'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+}
+function closeAddVitals(){document.getElementById('addVitalsModal').classList.remove('open');}
+function saveVitalsReading() {
+  const p=db.patients.find(x=>x.id===currentModalPatientId); if(!p) return;
+  const hr=+document.getElementById('vHR').value;
+  const spo2=+document.getElementById('vSpO2').value;
+  const bpS=+document.getElementById('vBPS').value;
+  const bpD=+document.getElementById('vBPD').value;
+  const temp=+document.getElementById('vTemp').value;
+  const resp=+document.getElementById('vResp').value||16;
+  const notes=document.getElementById('vNotes').value.trim();
+  if (!hr||!spo2||!bpS||!bpD||!temp){showToast('⚠️','MISSING','Fill required fields.');return;}
+  const {score,level,flags}=computeRisk(hr,spo2,bpS,bpD,temp,resp);
+  const now=new Date();
+  const reading={id:'r_'+Date.now(),hr,spo2,bpS,bpD,temp,resp,score,level,flags,notes,date:now.toLocaleDateString(),time:now.toLocaleTimeString(),datetime:now.toISOString()};
+  if (!p.vitalsHistory) p.vitalsHistory=[];
+  p.vitalsHistory.push(reading);
+  p.score=score; p.level=level; p.flags=flags; p.updatedAt=now.toISOString();
+  db.alerts.unshift({type:level.toLowerCase(),name:p.name,msg:`New reading - Score: ${score}/100${flags.length?' - '+flags.join(', '):''}`,time:now.toLocaleTimeString(),date:now.toLocaleDateString()});
+  saveDB(); updateAlertBadge(); updateDashboard(); closeAddVitals();
+  showToast('✅','VITALS SAVED',`New reading for ${p.name} - Score ${score}/100`);
+  if (level==='HIGH') triggerSiren();
+}
+
+function updateDashboard() {
+  const ps=db.patients;
+  document.getElementById('sTotal').textContent=ps.length;
+  document.getElementById('sLow').textContent=ps.filter(p=>p.level==='LOW').length;
+  document.getElementById('sMed').textContent=ps.filter(p=>p.level==='MEDIUM').length;
+  document.getElementById('sHigh').textContent=ps.filter(p=>p.level==='HIGH').length;
+  document.getElementById('sReadings').textContent=totalReadings();
+  const colors=['#00d4ff','#00ff9d','#ff6d00','#ff1744','#a855f7','#ffcc00'];
+  const pl=document.getElementById('dashPatientList');
+  pl.innerHTML=ps.length?ps.slice().reverse().slice(0,6).map(p=>{
+    const c=colors[Math.abs(p.id.charCodeAt(5))%colors.length];
+    const pc=p.level==='HIGH'?'pl-high':p.level==='MEDIUM'?'pl-med':'pl-low';
+    const lv=p.vitalsHistory.slice(-1)[0];
+    return `<div class="prow ${p.level==='HIGH'?'danger':''}" onclick="openPatientModal('${p.id}')">
+      <div class="pavatar" style="background:${c}18;color:${c};border:1px solid ${c}30">${p.name[0].toUpperCase()}</div>
+      <div class="pinfo"><div class="pname">${p.name}</div><div class="pmeta">${p.age}Y · HR:${lv?.hr||'-'} · O2:${lv?.spo2||'-'}%</div></div>
+      <span class="ppill ${pc}">${p.level}</span></div>`;
+  }).join(''):'<div class="empty"><div class="empty-icon">🏥</div><div class="empty-text">NO PATIENTS</div></div>';
+}
+
+function renderPatientDB() {
+  const q=(document.getElementById('patientSearch')?.value||'').toLowerCase();
+  const ps=db.patients.filter(p=>!q||p.name.toLowerCase().includes(q)||(p.doctor||'').toLowerCase().includes(q)||(p.diagnosis||'').toLowerCase().includes(q)).slice().reverse();
+  const el=document.getElementById('patientDB');
+  if (!ps.length){el.innerHTML='<div class="empty"><div class="empty-icon">🏥</div><div class="empty-text">NO PATIENTS FOUND</div></div>';return;}
+  const colors=['#00d4ff','#00ff9d','#ff6d00','#ff1744','#a855f7','#ffcc00'];
+  el.innerHTML=ps.map(p=>{
+    const c=colors[Math.abs(p.id.charCodeAt(5))%colors.length];
+    const pc=p.level==='HIGH'?'pl-high':p.level==='MEDIUM'?'pl-med':'pl-low';
+    const lv=p.vitalsHistory?.slice(-1)[0];
+    const col=p.level==='HIGH'?'var(--red)':p.level==='MEDIUM'?'var(--orange)':'var(--green)';
+    return `<div class="profile-card profile-${p.level.toLowerCase()}">
+      <div class="profile-header">
+        <div class="pavatar profile-avatar" style="background:${c}18;color:${c};border:2px solid ${c}30">${p.name[0].toUpperCase()}</div>
+        <div class="profile-info"><div class="profile-name">${p.name}</div><div class="profile-sub">${p.age}Y · ${p.gender||'-'} · ${p.blood||'-'} · ${p.doctor||'No doctor'}</div>${p.diagnosis?`<div style="font-size:.78rem;color:var(--muted);margin-top:3px;">${p.diagnosis}</div>`:''}</div>
+        <span class="ppill ${pc}">${p.level}</span>
+      </div>
+      ${lv?`<div class="vitals-grid">
+        <div class="vital-chip"><div class="vital-chip-label">HEART RATE</div><div class="vital-chip-val" style="color:var(--accent)">${lv.hr} bpm</div></div>
+        <div class="vital-chip"><div class="vital-chip-label">SpO2</div><div class="vital-chip-val" style="color:var(--green)">${lv.spo2}%</div></div>
+        <div class="vital-chip"><div class="vital-chip-label">BLOOD PRESSURE</div><div class="vital-chip-val" style="color:var(--orange)">${lv.bpS}/${lv.bpD}</div></div>
+        <div class="vital-chip"><div class="vital-chip-label">TEMPERATURE</div><div class="vital-chip-val">${lv.temp}F</div></div>
+        <div class="vital-chip"><div class="vital-chip-label">RISK SCORE</div><div class="vital-chip-val" style="color:${col}">${lv.score}/100</div></div>
+        <div class="vital-chip"><div class="vital-chip-label">READINGS</div><div class="vital-chip-val" style="color:var(--purple)">${p.vitalsHistory.length}</div></div>
+      </div>`:''}
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-primary" onclick="openPatientModal('${p.id}')">👁 View Profile</button>
+        <button class="btn btn-success" onclick="currentModalPatientId='${p.id}';document.getElementById('addVitalsModal').classList.add('open');['vHR','vSpO2','vBPS','vBPD','vTemp','vResp','vNotes'].forEach(id=>{const e=document.getElementById(id);if(e)e.value=''})">+ Add Vitals</button>
+        <button class="btn btn-danger" onclick="deletePatient('${p.id}')">🗑 Delete</button>
+        <span style="font-family:'Orbitron',monospace;font-size:.55rem;color:var(--muted);align-self:center">Added: ${new Date(p.createdAt).toLocaleDateString()}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function openPatientModal(id) {
+  currentModalPatientId=id;
+  const p=db.patients.find(x=>x.id===id); if(!p) return;
+  const colors=['#00d4ff','#00ff9d','#ff6d00','#ff1744','#a855f7','#ffcc00'];
+  const c=colors[Math.abs(p.id.charCodeAt(5))%colors.length];
+  const col=p.level==='HIGH'?'var(--red)':p.level==='MEDIUM'?'var(--orange)':'var(--green)';
+  const pc=p.level==='HIGH'?'pl-high':p.level==='MEDIUM'?'pl-med':'pl-low';
+  const infoRows=[['Age',p.age+'Y'],['Gender',p.gender||'-'],['Blood',p.blood||'-'],['Phone',p.phone||'-'],['Doctor',p.doctor||'-'],['Diagnosis',p.diagnosis||'-'],['Weight',p.weight?p.weight+'kg':'-'],['Height',p.height?p.height+'cm':'-'],['Registered',new Date(p.createdAt).toLocaleString()],['Updated',new Date(p.updatedAt).toLocaleString()]];
+  const history=(p.vitalsHistory||[]).slice().reverse().slice(0,10).map(v=>{
+    const vc=v.level==='HIGH'?'var(--red)':v.level==='MEDIUM'?'var(--orange)':'var(--green)';
+    return `<div class="vh-row"><div class="vh-time">${v.date} ${v.time}</div><div class="vh-vitals"><span class="vh-v" style="color:var(--accent)">HR:${v.hr}</span><span class="vh-v" style="color:var(--green)">O2:${v.spo2}%</span><span class="vh-v" style="color:var(--orange)">BP:${v.bpS}/${v.bpD}</span><span class="vh-v">T:${v.temp}F</span><span class="vh-v" style="color:${vc};font-weight:700">S:${v.score}</span><span class="ppill ${v.level==='HIGH'?'pl-high':v.level==='MEDIUM'?'pl-med':'pl-low'}" style="font-size:.52rem">${v.level}</span></div></div>`;
+  }).join('');
+  document.getElementById('modalContent').innerHTML=`
+    <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px;padding:14px;background:rgba(0,0,0,.3);border-radius:10px;">
+      <div style="width:50px;height:50px;border-radius:50%;background:${c}18;color:${c};border:2px solid ${c}30;display:flex;align-items:center;justify-content:center;font-size:1.2rem;font-weight:900">${p.name[0].toUpperCase()}</div>
+      <div style="flex:1"><div style="font-size:1.05rem;font-weight:700">${p.name}</div><div style="font-family:'Orbitron',monospace;font-size:.58rem;color:var(--muted);margin-top:2px">${p.age}Y · ${p.gender||'-'} · ${p.blood||'-'}</div></div>
+      <span class="ppill ${pc}">${p.level}</span>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-bottom:12px;">${infoRows.map(([k,v])=>`<div style="background:rgba(0,0,0,.25);border-radius:6px;padding:7px 10px;"><div style="font-family:'Orbitron',monospace;font-size:.5rem;color:var(--muted)">${k}</div><div style="font-size:.82rem;font-weight:600;margin-top:1px">${v}</div></div>`).join('')}</div>
+    ${p.notes?`<div style="background:rgba(0,212,255,.04);border:1px solid var(--border);border-radius:8px;padding:10px;margin-bottom:12px;font-size:.8rem;color:var(--muted)">${p.notes}</div>`:''}
+    <div style="font-family:'Orbitron',monospace;font-size:.58rem;letter-spacing:2px;color:var(--accent);margin-bottom:8px;">VITALS HISTORY (${(p.vitalsHistory||[]).length})</div>
+    <div class="vitals-history">${history||'<div class="empty"><div class="empty-text">NO READINGS</div></div>'}</div>`;
+  document.getElementById('modalDelete').onclick=()=>{deletePatient(id);closeModal();};
+  document.getElementById('patientModal').classList.add('open');
+}
+function closeModal(){document.getElementById('patientModal').classList.remove('open');}
+function deletePatient(id) {
+  if (!confirm('Delete this patient and all their data?')) return;
+  db.patients=db.patients.filter(p=>p.id!==id);
+  saveDB(); updateDashboard(); renderPatientDB(); renderHistoryTable(); updateDataManager();
+  showToast('🗑️','DELETED','Patient removed.');
+}
+
+function renderHistoryTable() {
+  const rows=[];
+  db.patients.forEach(p=>(p.vitalsHistory||[]).forEach(v=>rows.push({...v,patientName:p.name,patientAge:p.age,doctor:p.doctor})));
+  rows.sort((a,b)=>new Date(b.datetime)-new Date(a.datetime));
+  const hb=document.getElementById('histBody');
+  if (!rows.length){hb.innerHTML='<tr><td colspan="11"><div class="empty"><div class="empty-text">NO RECORDS</div></div></td></tr>';return;}
+  hb.innerHTML=rows.map(r=>{
+    const col=r.level==='HIGH'?'var(--red)':r.level==='MEDIUM'?'var(--orange)':'var(--green)';
+    const pc=r.level==='HIGH'?'pl-high':r.level==='MEDIUM'?'pl-med':'pl-low';
+    return `<tr><td><b>${r.patientName}</b></td><td style="color:var(--muted)">${r.patientAge}</td><td style="color:var(--accent);font-family:'Orbitron',monospace;font-size:.75rem">${r.hr}</td><td style="color:var(--green);font-family:'Orbitron',monospace;font-size:.75rem">${r.spo2}%</td><td style="color:var(--orange);font-family:'Orbitron',monospace;font-size:.75rem">${r.bpS}/${r.bpD}</td><td style="font-family:'Orbitron',monospace;font-size:.75rem">${r.temp}F</td><td style="font-family:'Orbitron',monospace;font-size:.75rem">${r.resp}</td><td style="color:${col};font-family:'Orbitron',monospace;font-weight:900;font-size:.85rem">${r.score}</td><td><span class="ppill ${pc}">${r.level}</span></td><td style="color:var(--muted);font-size:.78rem">${r.doctor||'-'}</td><td style="color:var(--muted);font-family:'Orbitron',monospace;font-size:.55rem">${r.date} ${r.time}</td></tr>`;
+  }).join('');
+}
+
+function renderAlerts() {
+  const al=document.getElementById('alertList');
+  if (!db.alerts.length){al.innerHTML='<div class="empty"><div class="empty-icon">🔕</div><div class="empty-text">NO ALERTS</div></div>';return;}
+  al.innerHTML=db.alerts.slice(0,50).map(a=>{
+    const icon=a.type==='high'?'🚨':a.type==='medium'?'⚠️':'✅';
+    return `<div class="arow ${a.type}"><div class="aicon">${icon}</div><div class="abody"><div class="atitle">${a.name}</div><div class="adesc">${a.msg}</div><div class="atime">${a.date} · ${a.time}</div></div></div>`;
+  }).join('');
+}
+function clearAlerts(){if(!confirm('Clear all alerts?'))return;db.alerts=[];saveDB();renderAlerts();updateAlertBadge();}
+function updateAlertBadge(){const h=db.alerts.filter(a=>a.type==='high').length;const b=document.getElementById('alertBadge');b.textContent=h;b.style.display=h>0?'flex':'none';}
+
+function updateDataManager() {
+  updateStorageSize();
+  const colors=['#00d4ff','#00ff9d','#ff6d00','#ff1744','#a855f7','#ffcc00'];
+  const el=document.getElementById('dmPatientList');
+  if (!db.patients.length){el.innerHTML='<div class="empty"><div class="empty-icon">📂</div><div class="empty-text">NO DATA</div></div>';return;}
+  el.innerHTML=db.patients.slice().reverse().map(p=>{
+    const c=colors[Math.abs(p.id.charCodeAt(5))%colors.length];
+    const pc=p.level==='HIGH'?'pl-high':p.level==='MEDIUM'?'pl-med':'pl-low';
+    return `<div class="prow"><div class="pavatar" style="background:${c}18;color:${c};border:1px solid ${c}25">${p.name[0].toUpperCase()}</div><div class="pinfo"><div class="pname">${p.name}</div><div class="pmeta">${p.age}Y · ${(p.vitalsHistory||[]).length} readings · ${new Date(p.createdAt).toLocaleDateString()}</div></div><span class="ppill ${pc}">${p.level}</span></div>`;
+  }).join('');
+}
+
+function exportJSON() {
+  const blob=new Blob([JSON.stringify(db,null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download='mediwatch_backup_'+new Date().toISOString().slice(0,10)+'.json';a.click();URL.revokeObjectURL(url);
+  showToast('📦','BACKUP EXPORTED','Full JSON backup downloaded.');
+}
+function exportCSV() {
+  const rows=[['Patient','Age','Gender','Blood','Doctor','Diagnosis','HR','SpO2','BP_Sys','BP_Dia','Temp','Resp','Risk_Score','Risk_Level','Date','Time']];
+  db.patients.forEach(p=>(p.vitalsHistory||[]).forEach(v=>rows.push([p.name,p.age,p.gender||'',p.blood||'',p.doctor||'',p.diagnosis||'',v.hr,v.spo2,v.bpS,v.bpD,v.temp,v.resp,v.score,v.level,v.date,v.time])));
+  const csv=rows.map(r=>r.join(',')).join('\n');
+  const blob=new Blob([csv],{type:'text/csv'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download='mediwatch_records_'+new Date().toISOString().slice(0,10)+'.csv';a.click();URL.revokeObjectURL(url);
+  showToast('📊','CSV EXPORTED',totalReadings()+' records downloaded.');
+}
+function importJSON(input) {
+  const file=input.files[0];if(!file)return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    try {
+      const imp=JSON.parse(e.target.result);
+      if (!imp.patients) throw new Error('Invalid');
+      if (!confirm('Import '+imp.patients.length+' patients? Will MERGE with existing data.')) return;
+      const existing=new Set(db.patients.map(p=>p.id));
+      imp.patients.forEach(p=>{if(!existing.has(p.id))db.patients.push(p);});
+      if (imp.alerts) db.alerts=[...imp.alerts,...db.alerts].slice(0,100);
+      saveDB();updateDashboard();updateDataManager();
+      showToast('📂','IMPORTED',imp.patients.length+' patients merged.');
+    } catch(err){showToast('⚠️','IMPORT FAILED','Invalid backup file.');}
+  };
+  reader.readAsText(file);input.value='';
+}
+function confirmClearAll() {
+  if (!confirm('DELETE ALL DATA? Cannot be undone!')) return;
+  if (!confirm('Are you SURE? All patients will be lost!')) return;
+  db={patients:[],alerts:[],lastSaved:null};
+  saveDB();updateDashboard();updateDataManager();renderPatientDB();renderHistoryTable();renderAlerts();updateAlertBadge();
+  showToast('🗑️','CLEARED','All data deleted.');
+}
+
+function drawChart() {
+  const canvas=document.getElementById('trendChart');if(!canvas)return;
+  const ctx=canvas.getContext('2d');
+  const dpr=window.devicePixelRatio||1;
+  const W=canvas.offsetWidth||800,H=120;
+  canvas.width=W*dpr;canvas.height=H*dpr;ctx.scale(dpr,dpr);
+  ctx.clearRect(0,0,W,H);
+  ctx.strokeStyle='rgba(0,212,255,.05)';ctx.lineWidth=1;
+  for(let i=0;i<=4;i++){const y=12+(i/4)*(H-24);ctx.beginPath();ctx.moveTo(28,y);ctx.lineTo(W-8,y);ctx.stroke();}
+  const all=[];
+  db.patients.forEach(p=>(p.vitalsHistory||[]).forEach(v=>all.push(v)));
+  all.sort((a,b)=>new Date(a.datetime)-new Date(b.datetime));
+  const data=all.slice(-10);
+  if (data.length<2){ctx.fillStyle='rgba(58,90,122,.6)';ctx.font='600 12px Rajdhani';ctx.textAlign='center';ctx.fillText('Add at least 2 readings to see trend',W/2,H/2);return;}
+  const drawLine=(vals,color,yMin,yMax)=>{
+    const pts=vals.map((v,i)=>({x:32+(i/(vals.length-1))*(W-44),y:H-12-((v-yMin)/(yMax-yMin))*(H-26)}));
+    ctx.beginPath();ctx.moveTo(pts[0].x,H-12);pts.forEach(p=>ctx.lineTo(p.x,p.y));ctx.lineTo(pts[pts.length-1].x,H-12);ctx.closePath();
+    ctx.fillStyle=color.replace(')',',.06)').replace('rgb','rgba');ctx.fill();
+    ctx.beginPath();ctx.strokeStyle=color;ctx.lineWidth=2;ctx.shadowColor=color;ctx.shadowBlur=8;
+    pts.forEach((p,i)=>i===0?ctx.moveTo(p.x,p.y):ctx.lineTo(p.x,p.y));ctx.stroke();ctx.shadowBlur=0;
+    pts.forEach(p=>{ctx.beginPath();ctx.arc(p.x,p.y,3,0,Math.PI*2);ctx.fillStyle=color;ctx.shadowColor=color;ctx.shadowBlur=8;ctx.fill();ctx.shadowBlur=0;});
+  };
+  drawLine(data.map(v=>v.hr),'#00d4ff',40,160);
+  drawLine(data.map(v=>v.spo2),'#00ff9d',80,100);
+  drawLine(data.map(v=>v.score),'#ff1744',0,100);
+  [['HR','#00d4ff'],['SpO2','#00ff9d'],['Risk','#ff1744']].forEach(([l,c],i)=>{
+    ctx.fillStyle=c;ctx.shadowColor=c;ctx.shadowBlur=5;ctx.fillRect(8+i*80,3,12,3);ctx.shadowBlur=0;
+    ctx.fillStyle='rgba(204,232,255,.6)';ctx.font='600 10px Rajdhani';ctx.textAlign='left';ctx.fillText(l,24+i*80,11);
+  });
+}
+
+function triggerSiren(){if(sirenActive)return;sirenActive=true;document.getElementById('sirenBanner').style.display='flex';document.getElementById('sirenOverlay').style.display='block';setTimeout(dismissSiren,8000);}
+function dismissSiren(){sirenActive=false;document.getElementById('sirenBanner').style.display='none';document.getElementById('sirenOverlay').style.display='none';}
+
+let toastTimer;
+function showToast(icon,title,msg){
+  clearTimeout(toastTimer);
+  const t=document.getElementById('toast');
+  document.getElementById('toastIcon').textContent=icon;
+  document.getElementById('toastTitle').textContent=title;
+  document.getElementById('toastMsg').textContent=msg;
+  t.style.display='block';t.style.animation='none';t.offsetHeight;t.style.animation='';
+  toastTimer=setTimeout(()=>t.style.display='none',5000);
+}
+
+loadDB();updateDashboard();updateAlertBadge();updateStorageSize();
+setTimeout(drawChart,200);
+window.addEventListener('resize',drawChart);
+</script>
+</body>
+</html>
